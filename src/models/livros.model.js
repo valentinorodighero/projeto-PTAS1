@@ -1,49 +1,51 @@
 // src/models/livros.model.js
-// Model: é a única camada que fala com o MongoDB, usando as funções do driver
-// (find, insertOne, updateOne, deleteOne...). O service chama estas funções e cuida das regras de negócio.
-import { ObjectId } from 'mongodb';
 import { obterBanco } from '../config/database.js';
 
-// Atalho para a coleção "livros". Cada documento dela é uma tarefa.
+// Atalho para a coleção "Livros"
 function colecao() {
   return obterBanco().collection('Livros');
 }
 
+// Busca todos os livros cadastrados na coleção
 export async function buscarTodas() {
-  // mongosh: db.livros.find()
   return colecao().find().toArray();
 }
 
+// Busca um livro específico pelo seu "id" numérico de negócio
 export async function buscarPorId(id) {
-  // ObjectId.isValid confere o formato antes da consulta. Um id inválido retorna null em vez de gerar erro.
-  if (!ObjectId.isValid(id)) {
+  // Como estamos usando o id numérico, convertemos para Number por segurança
+  const idNumerico = Number(id);
+  if (isNaN(idNumerico)) {
     return null;
   }
-  // mongosh: db.livros.findOne({ _id: ObjectId("65f1c2a9e4b0a1b2c3d4e5f6") })
-  return colecao().findOne({ _id: new ObjectId(id) });
+  return colecao().findOne({ id: idNumerico });
 }
 
+// Insere um novo livro no banco de dados
 export async function inserir(livro) {
-  // mongosh: db.livros.insertOne({ titulo: "Estudar", concluida: false })
   const resultado = await colecao().insertOne(livro);
   return resultado.insertedId;
 }
 
-// O service decide quais campos podem ser alterados. Esta função só repassa esses campos.
+// Atualiza os campos permitidos de um livro filtrando pelo id numérico
 export async function atualizar(id, campos) {
-  if (!ObjectId.isValid(id)) {
+  const idNumerico = Number(id);
+  if (isNaN(idNumerico)) {
     return false;
   }
-  // mongosh: db.livros.updateOne({ _id: ObjectId("65f1c2a9e4b0a1b2c3d4e5f6") }, { $set: { concluida: true } })
-  const resultado = await colecao().updateOne({ _id: new ObjectId(id) }, { $set: campos });
+  const resultado = await colecao().updateOne(
+    { id: idNumerico }, 
+    { $set: campos }
+  );
   return resultado.matchedCount > 0;
 }
 
+// Remove um livro do banco com base no id numérico
 export async function remover(id) {
-  if (!ObjectId.isValid(id)) {
+  const idNumerico = Number(id);
+  if (isNaN(idNumerico)) {
     return false;
   }
-  // mongosh: db.livros.deleteOne({ _id: ObjectId("65f1c2a9e4b0a1b2c3d4e5f6") })
-  const resultado = await colecao().deleteOne({ _id: new ObjectId(id) });
+  const resultado = await colecao().deleteOne({ id: idNumerico });
   return resultado.deletedCount > 0;
 }
