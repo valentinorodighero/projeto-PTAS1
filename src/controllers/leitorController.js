@@ -1,16 +1,16 @@
 import * as leitorService from "../services/leitorService.js";
 
 // GET /leitores
-export function listarLeitores(req, res) {
+export async function listarLeitores(req, res) {
 
-    const leitores =
+    const leitores = await
         leitorService.listarLeitores();
 
     res.status(200).json(leitores);
 }
 
 // GET /leitores/:id
-export function buscarLeitorPorId(
+export async function buscarLeitorPorId(
     req,
     res
 ) {
@@ -18,7 +18,7 @@ export function buscarLeitorPorId(
     const id =
         Number(req.params.id);
 
-    const leitor =
+    const leitor = await
         leitorService.buscarLeitorPorId(
             id
         );
@@ -34,12 +34,12 @@ export function buscarLeitorPorId(
 }
 
 // POST /leitores
-export function criarLeitor(
+export async function criarLeitor(
     req,
     res
 ) {
 
-    const novoLeitor =
+    const novoLeitor = await
         leitorService.criarLeitor(
             req.body
         );
@@ -50,7 +50,7 @@ export function criarLeitor(
 }
 
 // PUT /leitores/:id
-export function atualizarLeitor(
+export async function atualizarLeitor(
     req,
     res
 ) {
@@ -58,7 +58,7 @@ export function atualizarLeitor(
     const id =
         Number(req.params.id);
 
-    const leitorAtualizado =
+    const leitorAtualizado = await
         leitorService.atualizarLeitor(
             id,
             req.body
@@ -77,7 +77,7 @@ export function atualizarLeitor(
 }
 
 // DELETE /leitores/:id
-export function deletarLeitor(
+export async function deletarLeitor(
     req,
     res
 ) {
@@ -85,7 +85,7 @@ export function deletarLeitor(
     const id =
         Number(req.params.id);
 
-    const resultado =
+    const resultado = await
         leitorService.deletarLeitor(
             id
         );

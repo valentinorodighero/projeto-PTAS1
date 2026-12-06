@@ -1,16 +1,16 @@
 import * as emprestimoService from "../services/emprestimoService.js";
 
 // GET /emprestimos
-export function listarEmprestimos(req, res) {
+export async function listarEmprestimos(req, res) {
 
-    const emprestimos =
+    const emprestimos = await
         emprestimoService.listarEmprestimos();
 
     res.status(200).json(emprestimos);
 }
 
 // GET /emprestimos/leitor/:id
-export function buscarEmprestimosLeitor(
+export async function buscarEmprestimosLeitor(
     req,
     res
 ) {
@@ -18,7 +18,7 @@ export function buscarEmprestimosLeitor(
     const id =
         Number(req.params.id);
 
-    const resultado =
+    const resultado = await
         emprestimoService.buscarEmprestimosLeitor(
             id
         );
@@ -38,12 +38,12 @@ export function buscarEmprestimosLeitor(
 }
 
 // GET /emprestimos/pendentes
-export function listarPendentes(
+export async function listarPendentes(
     req,
     res
 ) {
 
-    const pendentes =
+    const pendentes = await
         emprestimoService.listarPendentes();
 
     res.status(200).json(
@@ -52,7 +52,7 @@ export function listarPendentes(
 }
 
 // POST /emprestimo
-export function criarEmprestimo(
+export async function criarEmprestimo(
     req,
     res
 ) {
@@ -62,7 +62,7 @@ export function criarEmprestimo(
         exemplar_id
     } = req.body;
 
-    const resultado =
+    const resultado = await
         emprestimoService.criarEmprestimo(
             leitor_id,
             exemplar_id
@@ -87,7 +87,7 @@ export function criarEmprestimo(
 }
 
 // PATCH /emprestimos/:id/devolver
-export function devolverEmprestimo(
+export async function devolverEmprestimo(
     req,
     res
 ) {
@@ -95,7 +95,7 @@ export function devolverEmprestimo(
     const id =
         Number(req.params.id);
 
-    const resultado =
+    const resultado = await
         emprestimoService.devolverEmprestimo(
             id
         );

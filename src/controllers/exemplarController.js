@@ -1,18 +1,18 @@
 import * as exemplarService from "../services/exemplarService.js";
 
 // GET /exemplares
-export function listarExemplares(req, res) {
+export async function listarExemplares(req, res) {
 
-    const exemplares =
+    const exemplares = await
         exemplarService.listarExemplares();
 
     res.status(200).json(exemplares);
 }
 
 // GET /exemplares/disponiveis
-export function listarDisponiveis(req, res) {
+export async function listarDisponiveis(req, res) {
 
-    const exemplaresDisponiveis =
+    const exemplaresDisponiveis = await
         exemplarService.listarDisponiveis();
 
     if (exemplaresDisponiveis.length === 0) {
@@ -29,9 +29,9 @@ export function listarDisponiveis(req, res) {
 }
 
 // POST /exemplar
-export function criarExemplar(req, res) {
+export async function criarExemplar(req, res) {
 
-    const novoExemplar =
+    const novoExemplar = await
         exemplarService.criarExemplar(
             req.body
         );
@@ -42,7 +42,7 @@ export function criarExemplar(req, res) {
 }
 
 // PATCH /exemplar/:id
-export function atualizarExemplar(
+export async function atualizarExemplar(
     req,
     res
 ) {
@@ -50,7 +50,7 @@ export function atualizarExemplar(
     const id =
         Number(req.params.id);
 
-    const exemplarAtualizado =
+    const exemplarAtualizado = await
         exemplarService.atualizarExemplar(
             id,
             req.body
@@ -73,7 +73,7 @@ export function atualizarExemplar(
 }
 
 // DELETE /exemplar/:id
-export function deletarExemplar(
+export async function deletarExemplar(
     req,
     res
 ) {
@@ -81,7 +81,7 @@ export function deletarExemplar(
     const id =
         Number(req.params.id);
 
-    const resultado =
+    const resultado = await
         exemplarService.deletarExemplar(
             id
         );

@@ -1,23 +1,23 @@
 import * as edicaoService from "../services/edicaoService.js";
 
 // GET /edicoes
-export function listarEdicoes(req, res) {
+export async function listarEdicoes(req, res) {
 
-    const edicoes =
+    const edicoes = await
         edicaoService.listarEdicoes();
 
     res.status(200).json(edicoes);
 }
 
 // GET /edicoes/isbn/:isbn
-export function buscarEdicaoPorISBN(
+export async function buscarEdicaoPorISBN(
     req,
     res
 ) {
 
     const isbn = req.params.isbn;
 
-    const edicao =
+    const edicao = await
         edicaoService.buscarEdicaoPorISBN(
             isbn
         );
@@ -32,9 +32,9 @@ export function buscarEdicaoPorISBN(
 }
 
 // POST /edicao
-export function criarEdicao(req, res) {
+export async function criarEdicao(req, res) {
 
-    const novaEdicao =
+    const novaEdicao = await
         edicaoService.criarEdicao(
             req.body
         );
@@ -43,12 +43,12 @@ export function criarEdicao(req, res) {
 }
 
 // DELETE /edicao/:id
-export function deletarEdicao(req, res) {
+export async function deletarEdicao(req, res) {
 
     const id =
         Number(req.params.id);
 
-    const resultado =
+    const resultado = await
         edicaoService.deletarEdicao(id);
 
     if (resultado.erro) {
