@@ -19,6 +19,12 @@ export async function listarDisponiveis() {
     return exemplares.map(paraFormatoApi);
 }
 
+export async function buscarExemplarPorId(id) {
+  const idNumerico = Number(id);
+  const documento = await exemplarModel.buscarPorId(idNumerico);
+  return paraFormatoApi(documento);
+}
+
 export async function criarExemplar(dados) {
 
     const todosExemplares = await exemplarModel.buscarTodas();

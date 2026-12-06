@@ -24,6 +24,7 @@ export async function buscarEdicaoPorISBN(isbn) {
 }
 
 export async function criarEdicao(dados) {
+  const livroIdNumerico = Number(dados.livro_id);
   const todasEdicoes = await edicaoModel.buscarTodas();
   const maiorId = todasEdicoes.length > 0 ? Math.max(...todasEdicoes.map(i => i.id)) : 100;
 
