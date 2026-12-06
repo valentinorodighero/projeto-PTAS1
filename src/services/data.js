@@ -473,4 +473,4 @@ const Emprestimos = [
   },
 ];
 
-export { Livro, Edicao, Exemplar, leitores, Emprestimos };
+//vamos deixar o data aqui apenas para recuperar os dados se acontecer algo com o banco, mas agora o data não exporta nada, estando desativado
