@@ -1,15 +1,8 @@
-import app from './app.js';
 import 'dotenv/config';
+import app from './app.js';
 import { conectar, desconectar } from './config/database.js';
 
 const PORT = 3000;
-
-app.listen(PORT, () =>{
-    console.log(
-        `Servidor ouvindo na porta: http://localhost:${PORT}`
-    );
-});
-
 
 try {
   await conectar();
@@ -19,6 +12,12 @@ try {
   console.error(error.message);
   process.exit(1);
 }
+
+app.listen(PORT, () =>{
+    console.log(
+        `Servidor ouvindo na porta: http://localhost:${PORT}`
+    );
+});
 
 async function encerrar() {
   servidor.close();
