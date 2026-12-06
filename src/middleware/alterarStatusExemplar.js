@@ -1,17 +1,14 @@
-import { Exemplar } from "../services/data.js";
+import * as exemplarModel from "../models/exemplar.model.js";
 
-export function alterarStatusExemplar(
+export async function alterarStatusExemplar(
     req,
     res,
     next
 ) {
 
-    const exemplarId =
-        Number(req.body.exemplar_id);
+    const exemplarId = Number(req.body.exemplar_id);
 
-    const exemplar = Exemplar.find(
-        i => i.id === exemplarId
-    );
+    const exemplar = await exemplarModel.buscarPorId(exemplarId);
 
     if (!exemplar) {
         return res.status(404).json({
@@ -19,7 +16,9 @@ export function alterarStatusExemplar(
         });
     }
 
-    exemplar.status = "indisponível";
+    await exemplarModel.atualizar(exemplarId, {
+        status: "indisponível"
+    });
 
     next();
 }
