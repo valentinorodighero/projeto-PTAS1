@@ -1,23 +1,31 @@
-import { Exemplar } from "./data.js";
+import * as exemplarModel from "../models/exemplar.model.js";
 
-export function listarExemplares() {
-    return Exemplar;
+function paraFormatoApi(documento) {
+  if (!documento) return null;
+  const { _id, ...dados } = documento;
+  return {
+    id: _id.toString(),
+    ...dados
+  };
 }
 
-export function listarDisponiveis() {
-
-    return Exemplar.filter(
-        i => i.status === "disponível"
-    );
+export async function listarExemplares() {
+    const exemplares = await exemplarModel.buscarTodas();
+    return exemplares.map(paraFormatoApi);
 }
 
-export function criarExemplar(dados) {
+export async function listarDisponiveis() {
+    const exemplares = await exemplarModel.buscarDisponiveis();
+    return exemplares.map(paraFormatoApi);
+}
+
+export async function criarExemplar(dados) {
+
+    const todosExemplares = await exemplarModel.buscarTodas();
+    const maiorId = Math.max(...todosExemplares.map(i => i.id), 0);
 
     const novoExemplar = {
-        id:
-            Math.max(
-                ...Exemplar.map(i => i.id)
-            ) + 1,
+        id: maiorId + 1,
 
         livro_id:
             Number(dados.livro_id),
@@ -31,48 +39,53 @@ export function criarExemplar(dados) {
         COD: dados.COD
     };
 
-    Exemplar.push(novoExemplar);
+    await exemplarModel.inserir(novoExemplar);
 
     return novoExemplar;
 }
 
-export function atualizarExemplar(id, dados) {
+export async function atualizarExemplar(id, dados) {
+  const idNumerico = Number(id);
+  const { status, loc } = dados;
 
-    const exemplar = Exemplar.find(
-        i => i.id === id
-    );
+  const camposAtualizados = {};
+  if (status && typeof status === "string" && status.trim() !== "") {
+    camposAtualizados.status = status.trim();
+  }
+  if (loc && typeof loc === "string" && loc.trim() !== "") {
+    camposAtualizados.loc = loc.trim();
+  }
 
-    if (!exemplar) return null;
+  // Se nenhum campo válido foi enviado, retorna null ou trata no controller
+  if (Object.keys(camposAtualizados).length === 0) {
+    throw new Error("Informe ao menos o status ou a localização (loc) válida para atualizar.");
+  }
 
-    if (dados.status)
-        exemplar.status = dados.status;
+  const sucesso = await exemplarModel.atualizar(idNumerico, camposAtualizados);
+  if (!sucesso) return null;
 
-    if (dados.loc)
-        exemplar.loc = dados.loc;
-
-    return exemplar;
+  return buscarExemplarPorId(idNumerico);
 }
 
-export function deletarExemplar(id) {
+export async function deletarExemplar(id) {
+  const idNumerico = Number(id);
+  const exemplar = await exemplarModel.buscarPorId(idNumerico);
 
-    const index =
-        Exemplar.findIndex(
-            i => i.id === id
-        );
-
-    if (index === -1) {
-        return {
-            status: 404,
-            erro: "Exemplar não encontrado"
-        };
-    }
-
-    const exemplarRemovido =
-        Exemplar[index];
-
-    Exemplar.splice(index, 1);
-
+  if (!exemplar) {
     return {
-        exemplarRemovido
+      status: 404,
+      erro: "Exemplar não encontrado"
     };
+  }
+
+  if (exemplar.status === "indisponível") {
+    return {
+      status: 400,
+      erro: "Não é possível excluir um exemplar que está indisponível ou emprestado"
+    };
+  }
+
+  await exemplarModel.remover(idNumerico);
+
+  return { exemplarRemovido: paraFormatoApi(exemplar) };
 }

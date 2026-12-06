@@ -1,179 +1,165 @@
-import { Livro, Edicao, Exemplar } from "./data.js";
+// src/services/livroServices.js
+import * as livroModel from "../models/livros.model.js";
+import * as edicaoModel from "../models/edicao.model.js";
+import * as exemplarModel from "../models/exemplar.model.js";
 
-export function listarLivros(filtros = {}) {
-
-    const {
-        titulo,
-        autor,
-        Ano_lancamento,
-        genero,
-        tipo
-    } = filtros;
-
-    let resultado = Livro;
-
-    if (titulo) {
-        resultado = resultado.filter(i =>
-            i.titulo.toLowerCase().includes(titulo.toLowerCase())
-        );
-    }
-
-    if (autor) {
-        resultado = resultado.filter(i =>
-            i.autor.toLowerCase().includes(autor.toLowerCase())
-        );
-    }
-
-    if (Ano_lancamento) {
-        resultado = resultado.filter(
-            i => i.Ano_lancamento == Ano_lancamento
-        );
-    }
-
-    if (genero) {
-        resultado = resultado.filter(i =>
-            i.genero.toLowerCase().includes(genero.toLowerCase())
-        );
-    }
-
-    if (tipo) {
-        resultado = resultado.filter(i =>
-            i.tipo.toLowerCase() === tipo.toLowerCase()
-        );
-    }
-
-    return resultado;
+// Helper para converter o documento do MongoDB para o formato esperado pela API
+function paraFormatoApi(documento) {
+  if (!documento) return null;
+  const { _id, ...dados } = documento;
+  return {
+    id: _id.toString(), // Mantém o _id interno convertido para string se necessário, mas preserva o id numérico em 'dados'
+    ...dados
+  };
 }
 
-export function buscarLivroPorId(id) {
-    return Livro.find(i => i.id === id);
+export async function listarLivros(filtros = {}) {
+  const livros = await livroModel.buscarTodas();
+  let resultado = livros;
+
+  const {
+    titulo,
+    autor,
+    Ano_lancamento,
+    genero,
+    tipo
+  } = filtros;
+
+  if (titulo) {
+    resultado = resultado.filter(i =>
+      i.titulo && i.titulo.toLowerCase().includes(titulo.toLowerCase())
+    );
+  }
+
+  if (autor) {
+    resultado = resultado.filter(i =>
+      i.autor && i.autor.toLowerCase().includes(autor.toLowerCase())
+    );
+  }
+
+  if (Ano_lancamento) {
+    resultado = resultado.filter(
+      i => i.Ano_lancamento == Ano_lancamento
+    );
+  }
+
+  if (genero) {
+    resultado = resultado.filter(i =>
+      i.genero && i.genero.toLowerCase().includes(genero.toLowerCase())
+    );
+  }
+
+  if (tipo) {
+    resultado = resultado.filter(i =>
+      i.tipo && i.tipo.toLowerCase() === tipo.toLowerCase()
+    );
+  }
+
+  return resultado.map(paraFormatoApi);
 }
 
-export function buscarDetalhesLivro(id) {
+export async function buscarLivroPorId(id) {
+  const documento = await livroModel.buscarPorId(id);
+  return paraFormatoApi(documento);
+}
 
-    const livro = Livro.find(i => i.id === id);
+// Função complexa cruzando Livros, Edições e Exemplares do MongoDB
+export async function buscarDetalhesLivro(id) {
+  const livroIdNumerico = Number(id);
+  const livro = await livroModel.buscarPorId(livroIdNumerico);
 
-    if (!livro) return null;
+  if (!livro) return null;
 
-    const edicoes = Edicao.filter(
-        i => i.livro_id === id
-    );
+  const edicoes = await edicaoModel.buscarPorLivroId(livroIdNumerico);
+  const exemplares = await exemplarModel.buscarPorLivroId(livroIdNumerico);
 
-    const exemplares = Exemplar.filter(
-        i => i.livro_id === id
-    );
+  return {
+    ...paraFormatoApi(livro),
+    edicoes,
+    exemplares
+  };
+}
 
+// Função de disponibilidade cruzando Livro e Exemplares
+export async function buscarDisponibilidadeLivro(id) {
+  const livroIdNumerico = Number(id);
+  const livro = await livroModel.buscarPorId(livroIdNumerico);
+
+  if (!livro) return null;
+
+  const disponiveis = await exemplarModel.buscarDisponiveisPorLivroId(livroIdNumerico);
+
+  return {
+    livro_id: livroIdNumerico,
+    quantidade: disponiveis.length,
+    livrosDisponiveis: disponiveis
+  };
+}
+
+export async function criarLivro(dados) {
+  // Busca todos os livros atuais para calcular o próximo id numérico sequencial
+  const todosLivros = await livroModel.buscarTodas();
+  const maiorId = todosLivros.length > 0 ? Math.max(...todosLivros.map(i => i.id)) : 0;
+
+  const novoLivro = {
+    id: maiorId + 1,
+    titulo: dados.titulo,
+    autor: dados.autor,
+    Ano_lancamento: Number(dados.Ano_lancamento),
+    genero: dados.genero,
+    tipo: dados.tipo
+  };
+
+  await livroModel.inserir(novoLivro);
+
+  return novoLivro;
+}
+
+export async function atualizarLivro(id, dados) {
+  const idNumerico = Number(id);
+  const {
+    titulo,
+    autor,
+    Ano_lancamento,
+    genero,
+    tipo
+  } = dados;
+
+  const camposAtualizados = {};
+  if (titulo) camposAtualizados.titulo = titulo;
+  if (autor) camposAtualizados.autor = autor;
+  if (Ano_lancamento) camposAtualizados.Ano_lancamento = Number(Ano_lancamento);
+  if (genero) camposAtualizados.genero = genero;
+  if (tipo) camposAtualizados.tipo = tipo;
+
+  const sucesso = await livroModel.atualizar(idNumerico, camposAtualizados);
+  if (!sucesso) return null;
+
+  return buscarLivroPorId(idNumerico);
+}
+
+export async function deletarLivro(id) {
+  const idNumerico = Number(id);
+  const livro = await livroModel.buscarPorId(idNumerico);
+
+  if (!livro) {
     return {
-        ...livro,
-        edicoes,
-        exemplares
+      status: 404,
+      erro: "Livro não encontrado"
     };
-}
+  }
 
-export function buscarDisponibilidadeLivro(id) {
+  const edicoes = await edicaoModel.buscarPorLivroId(idNumerico);
+  const exemplares = await exemplarModel.buscarPorLivroId(idNumerico);
 
-    const livro = Livro.find(
-        i => i.id === id
-    );
-
-    if (!livro) return null;
-
-    const disponiveis = Exemplar.filter(
-        i =>
-            i.livro_id === id &&
-            i.status === "disponível"
-    );
-
+  if (edicoes.length > 0 || exemplares.length > 0) {
     return {
-        livro_id: id,
-        quantidade: disponiveis.length,
-        livrosDisponiveis: disponiveis
+      status: 400,
+      erro: "Não é possível excluir o livro, pois ele possui edições ou exemplares associados"
     };
-}
+  }
 
-export function criarLivro(dados) {
+  await livroModel.remover(idNumerico);
 
-    const novoLivro = {
-        id:
-            Math.max(
-                ...Livro.map(i => i.id)
-            ) + 1,
-
-        titulo: dados.titulo,
-        autor: dados.autor,
-        Ano_lancamento:
-            Number(dados.Ano_lancamento),
-        genero: dados.genero,
-        tipo: dados.tipo
-    };
-
-    Livro.push(novoLivro);
-
-    return novoLivro;
-}
-
-export function atualizarLivro(id, dados) {
-
-    const livro = Livro.find(
-        i => i.id === id
-    );
-
-    if (!livro) return null;
-
-    const {
-        titulo,
-        autor,
-        Ano_lancamento,
-        genero,
-        tipo
-    } = dados;
-
-    if (titulo) livro.titulo = titulo;
-    if (autor) livro.autor = autor;
-    if (Ano_lancamento)
-        livro.Ano_lancamento =
-            Ano_lancamento;
-    if (genero) livro.genero = genero;
-    if (tipo) livro.tipo = tipo;
-
-    return livro;
-}
-
-export function deletarLivro(id) {
-
-    const index = Livro.findIndex(
-        i => i.id === id
-    );
-
-    if (index === -1) {
-        return {
-            status: 404,
-            erro: "Livro não encontrado"
-        };
-    }
-
-    const possuiEdicao = Edicao.some(
-        i => i.livro_id === id
-    );
-
-    const possuiExemplar = Exemplar.some(
-        i => i.livro_id === id
-    );
-
-    if (
-        possuiEdicao ||
-        possuiExemplar
-    ) {
-        return {
-            status: 400,
-            erro:
-                "Não é possível excluir o livro, pois ele possui edições ou exemplares associados"
-        };
-    }
-
-    const livroRemovido = Livro[index];
-
-    Livro.splice(index, 1);
-
-    return { livroRemovido };
+  return { livroRemovido: paraFormatoApi(livro) };
 }

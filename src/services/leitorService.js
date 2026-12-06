@@ -1,28 +1,35 @@
-import { leitores } from "./data.js";
+import * as leitorModel from "../models/leitor.model.js"
+
+function paraFormatoApi(documento) {
+  if (!documento) return null;
+  const { _id, ...dados } = documento;
+  return {
+    id: _id.toString(),
+    ...dados
+  };
+}
 
 // GET /leitores
-export function listarLeitores() {
-    return leitores;
+export async function listarLeitores() {
+    const leitores = await leitorModel.buscarTodas();
+    return leitores.map(paraFormatoApi);
 }
 
 // GET /leitores/:id
-export function buscarLeitorPorId(id) {
-
-    return leitores.find(
-        leitor => leitor.id === id
-    );
+export async function buscarLeitorPorId(id) {
+    const idNumerico = Number(id);
+    const documento = await leitorModel.buscarPorId(idNumerico);
+    return paraFormatoApi(documento)
 }
 
 // POST /leitores
-export function criarLeitor(dados) {
+export async function criarLeitor(dados) {
+
+    const todosLeitores = await leitorModel.buscarTodas();
 
     const novoLeitor = {
         id:
-            Math.max(
-                ...leitores.map(
-                    leitor => leitor.id
-                )
-            ) + 1,
+            Math.max(...todosLeitores.map(leitor => leitor.id)) + 1,
 
         nome: dados.nome,
         email: dados.email,
@@ -32,50 +39,48 @@ export function criarLeitor(dados) {
         multa: 0
     };
 
-    leitores.push(novoLeitor);
+    await leitorModel.inserir(novoLeitor);
 
     return novoLeitor;
 }
 
 // PUT /leitores/:id
-export function atualizarLeitor(id, dados) {
+export async function atualizarLeitor(id, dados) {
 
-    const leitor = leitores.find(
-        leitor => leitor.id === id
-    );
+    const idNumerico = Number(id);
+    const leitor = await leitorModel.buscarPorId(idNumerico);
 
     if (!leitor) {
         return null;
     }
 
-    leitor.nome = dados.nome;
-    leitor.email = dados.email;
-    leitor.telefone = dados.telefone;
-    leitor.multa = dados.multa;
+    const camposAtualizados = {};
 
-    return leitor;
+    if (dados.nome) camposAtualizados.nome = dados.nome.trim();
+    if (dados.email) camposAtualizados.email = dados.email.trim();
+    if (dados.telefone) camposAtualizados.telefone = dados.telefone.trim();
+    if (dados.multa !== undefined) camposAtualizados.multa = Number(dados.multa);
+
+    await leitorModel.atualizar(idNumerico, camposAtualizados);
+
+    const leitorAtualizado = await leitorModel.buscarPorId(idNumerico);
+    return paraFormatoApi(leitorAtualizado);
 }
 
 // DELETE /leitores/:id
-export function deletarLeitor(id) {
+export async function deletarLeitor(id) {
+    const idNumerico = Number(id);
+    const leitor = await leitorModel.buscarPorId(idNumerico);
 
-    const indice = leitores.findIndex(
-        leitor => leitor.id === id
-    );
-
-    if (indice === -1) {
+    if (!leitor) {
         return {
             status: 404,
             erro: "Leitor não encontrado"
         };
     }
 
-    const leitorRemovido =
-        leitores[indice];
-
-    leitores.splice(indice, 1);
-
+    await leitorModel.remover(idNumerico);
     return {
-        leitorRemovido
+        leitorRemovido: paraFormatoApi(leitor)
     };
-}
+} 
