@@ -5,6 +5,10 @@ function colecao() {
   return obterBanco().collection('Exemplares');
 }
 
+export async function buscarDisponiveis() {
+  return colecao().find({ status: "disponível" }).toArray();
+}
+
 export async function buscarTodas() {
   return colecao().find().toArray();
 }
